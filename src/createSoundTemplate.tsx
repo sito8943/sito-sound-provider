@@ -33,7 +33,7 @@ import type {
   StorageAdapter,
   ToneDefinition,
 } from "./types";
-import { toWindowWithWebkitAudio } from "./utils";
+import { reportAudioError, safeAudioCall, safePlay, toWindowWithWebkitAudio } from "./utils";
 
 type ChannelRuntimeState = {
   enabled: boolean;
@@ -104,10 +104,7 @@ const resolveStorage = (storage?: StorageAdapter): StorageAdapter | null => {
   return window.localStorage;
 };
 
-const readStoredValue = (
-  storage: StorageAdapter | null,
-  key: string,
-): unknown | null => {
+const readStoredValue = (storage: StorageAdapter | null, key: string): unknown | null => {
   if (!storage) {
     return null;
   }
@@ -210,9 +207,7 @@ const resolveChannels = ({
 } => {
   const initialChannels = includeDefaultChannels
     ? DEFAULT_CHANNELS_TEMPLATE
-    : DEFAULT_CHANNELS_TEMPLATE.filter(
-        (channel) => channel.id === MASTER_CHANNEL_ID,
-      );
+    : DEFAULT_CHANNELS_TEMPLATE.filter((channel) => channel.id === MASTER_CHANNEL_ID);
 
   const mergedById = new Map<string, AudioChannelDefinition>();
 
@@ -271,14 +266,11 @@ const resolveChannels = ({
         label: inferChannelLabel(channel.id, channel.label),
         kind: inferChannelKind(channel.id, channel.kind),
         defaultEnabled:
-          channel.defaultEnabled ??
-          (channel.id === MASTER_CHANNEL_ID ? defaultEnabled : true),
+          channel.defaultEnabled ?? (channel.id === MASTER_CHANNEL_ID ? defaultEnabled : true),
         defaultVolume:
-          channel.defaultVolume ??
-          (channel.id === MASTER_CHANNEL_ID ? defaultVolume : 100),
+          channel.defaultVolume ?? (channel.id === MASTER_CHANNEL_ID ? defaultVolume : 100),
         defaultMuted:
-          channel.defaultMuted ??
-          (channel.id === MASTER_CHANNEL_ID ? defaultMuted : false),
+          channel.defaultMuted ?? (channel.id === MASTER_CHANNEL_ID ? defaultMuted : false),
         storageKeys: resolveResolvedChannelStorageKeys(
           channel,
           storageKeyPrefix,
@@ -289,12 +281,10 @@ const resolveChannels = ({
     .filter((value): value is ResolvedChannel => value !== null);
 
   const defaultMusicChannelId =
-    resolvedChannels.find((channel) => channel.kind === "music")?.id ??
-    MUSIC_CHANNEL_ID;
+    resolvedChannels.find((channel) => channel.kind === "music")?.id ?? MUSIC_CHANNEL_ID;
 
   const defaultSfxChannelId =
-    resolvedChannels.find((channel) => channel.kind === "sfx")?.id ??
-    SFX_CHANNEL_ID;
+    resolvedChannels.find((channel) => channel.kind === "sfx")?.id ?? SFX_CHANNEL_ID;
 
   return {
     channels: resolvedChannels,
@@ -352,11 +342,7 @@ const runAudioFade = ({
 }) => {
   clearAudioFade(fadeIntervalByAudio, audio);
 
-  if (
-    durationMs <= 0 ||
-    !Number.isFinite(durationMs) ||
-    typeof window === "undefined"
-  ) {
+  if (durationMs <= 0 || !Number.isFinite(durationMs) || typeof window === "undefined") {
     audio.volume = Math.max(0, Math.min(1, to));
     onDone?.();
     return;
@@ -384,9 +370,7 @@ export const createSoundTemplate = <
   TEvent extends string,
   TMusicTrack extends string = never,
 >() => {
-  const SoundContext = createContext<
-    SoundContextType<TEvent, TMusicTrack> | undefined
-  >(undefined);
+  const SoundContext = createContext<SoundContextType<TEvent, TMusicTrack> | undefined>(undefined);
 
   const fallbackChannels: AudioChannelState[] = [
     {
@@ -461,7 +445,14 @@ export const createSoundTemplate = <
     defaultEnabled = DEFAULT_SOUND_ENABLED,
     defaultVolume = DEFAULT_SOUND_VOLUME,
     defaultMuted = DEFAULT_SOUND_MUTED,
+    onError,
   }: SoundTemplateProviderProps<TEvent, TMusicTrack>) => {
+    const onErrorRef = useRef(onError);
+    onErrorRef.current = onError;
+    const reportError = useCallback(
+      (error: unknown, context: string) => reportAudioError(error, context, onErrorRef.current),
+      [],
+    );
     const storageRef = useRef<StorageAdapter | null>(resolveStorage(storage));
     const configRef = useRef<{
       channels: ResolvedChannel[];
@@ -471,7 +462,7 @@ export const createSoundTemplate = <
     } | null>(null);
 
     if (!configRef.current) {
-      // TODO: support runtime channel registration/removal without remounting.
+      // Pending since 2026-05-06: support runtime channel registration/removal without remounting.
       configRef.current = resolveChannels({
         channels,
         includeDefaultChannels,
@@ -488,10 +479,8 @@ export const createSoundTemplate = <
     const defaultMusicChannelId = configRef.current.defaultMusicChannelId;
     const defaultSfxChannelId = configRef.current.defaultSfxChannelId;
 
-    const [channelStateById, setChannelStateById] = useState<
-      Record<string, ChannelRuntimeState>
-    >(() =>
-      resolveInitialChannelState(resolvedChannels, storageRef.current),
+    const [channelStateById, setChannelStateById] = useState<Record<string, ChannelRuntimeState>>(
+      () => resolveInitialChannelState(resolvedChannels, storageRef.current),
     );
     const [activeMusicTrackByChannel, setActiveMusicTrackByChannel] = useState<
       Record<string, TMusicTrack | null>
@@ -510,14 +499,9 @@ export const createSoundTemplate = <
       Map<HTMLAudioElement, { channelId: string; baseVolume: number }>
     >(new Map());
     const musicPlaybackRef = useRef<
-      Map<
-        string,
-        { audio: HTMLAudioElement; track: TMusicTrack; baseVolume: number }
-      >
+      Map<string, { audio: HTMLAudioElement; track: TMusicTrack; baseVolume: number }>
     >(new Map());
-    const fadeIntervalByAudioRef = useRef<Map<HTMLAudioElement, number>>(
-      new Map(),
-    );
+    const fadeIntervalByAudioRef = useRef<Map<HTMLAudioElement, number>>(new Map());
 
     const queueTimeout = useCallback((handler: () => void, delayMs: number) => {
       if (typeof window === "undefined") {
@@ -525,12 +509,15 @@ export const createSoundTemplate = <
         return;
       }
 
-      const timeoutId = window.setTimeout(() => {
-        pendingTimeoutsRef.current = pendingTimeoutsRef.current.filter(
-          (candidate) => candidate !== timeoutId,
-        );
-        handler();
-      }, Math.max(0, delayMs));
+      const timeoutId = window.setTimeout(
+        () => {
+          pendingTimeoutsRef.current = pendingTimeoutsRef.current.filter(
+            (candidate) => candidate !== timeoutId,
+          );
+          handler();
+        },
+        Math.max(0, delayMs),
+      );
 
       pendingTimeoutsRef.current.push(timeoutId);
     }, []);
@@ -548,8 +535,7 @@ export const createSoundTemplate = <
     }, []);
 
     const getChannelRuntimeState = useCallback(
-      (channelId: string): ChannelRuntimeState | null =>
-        channelStateById[channelId] ?? null,
+      (channelId: string): ChannelRuntimeState | null => channelStateById[channelId] ?? null,
       [channelStateById],
     );
 
@@ -599,12 +585,7 @@ export const createSoundTemplate = <
     }, []);
 
     const runAudioFadeInternal = useCallback(
-      (
-        audio: HTMLAudioElement,
-        targetVolume: number,
-        fadeMs: number,
-        onDone?: () => void,
-      ) => {
+      (audio: HTMLAudioElement, targetVolume: number, fadeMs: number, onDone?: () => void) => {
         runAudioFade({
           audio,
           to: targetVolume,
@@ -701,7 +682,7 @@ export const createSoundTemplate = <
         return;
       }
 
-      void context.resume().catch(() => undefined);
+      safeAudioCall(context.resume(), "audioContext.resume", reportError);
     }, [getAudioContext]);
 
     useEffect(() => {
@@ -742,7 +723,7 @@ export const createSoundTemplate = <
           return;
         }
 
-        void context.close().catch(() => undefined);
+        safeAudioCall(context.close(), "audioContext.close", reportError);
         audioContextRef.current = null;
       };
     }, [clearAllTimeouts, clearMusicPlayback, forgetClipAudio]);
@@ -760,7 +741,7 @@ export const createSoundTemplate = <
         }
 
         if (context.state === "suspended") {
-          void context.resume().catch(() => undefined);
+          safeAudioCall(context.resume(), "audioContext.resume", reportError);
         }
 
         const volumeScalar = resolveEffectiveVolumeScalar(channelId, 1);
@@ -841,7 +822,10 @@ export const createSoundTemplate = <
 
           audio.onended = cleanup;
           audio.onerror = cleanup;
-          void audio.play().catch(cleanup);
+          void audio.play().catch((error: unknown) => {
+            reportError(error, "clip.play");
+            cleanup();
+          });
         };
 
         if (baseDelayMs <= 0) {
@@ -865,9 +849,7 @@ export const createSoundTemplate = <
           return;
         }
 
-        const definitions = Array.isArray(rawDefinitions)
-          ? rawDefinitions
-          : [rawDefinitions];
+        const definitions = Array.isArray(rawDefinitions) ? rawDefinitions : [rawDefinitions];
         const baseDelayMs = options.delayMs ?? 0;
 
         definitions.forEach((definition) => {
@@ -882,13 +864,7 @@ export const createSoundTemplate = <
           playAudioDefinition(definition, baseDelayMs, resolvedChannelId);
         });
       },
-      [
-        defaultSfxChannelId,
-        eventMap,
-        featureEnabled,
-        playAudioDefinition,
-        playToneSequence,
-      ],
+      [defaultSfxChannelId, eventMap, featureEnabled, playAudioDefinition, playToneSequence],
     );
 
     const playMusic = useCallback(
@@ -909,44 +885,28 @@ export const createSoundTemplate = <
           return;
         }
 
-        const channelId =
-          options.channelId ?? definition.channelId ?? defaultMusicChannelId;
+        const channelId = options.channelId ?? definition.channelId ?? defaultMusicChannelId;
 
         const existingEntry = musicPlaybackRef.current.get(channelId);
         if (existingEntry) {
           const alreadySameTrack = existingEntry.track === track;
           if (alreadySameTrack && options.restart !== true) {
-            const targetVolume = resolveEffectiveVolumeScalar(
-              channelId,
-              existingEntry.baseVolume,
-            );
+            const targetVolume = resolveEffectiveVolumeScalar(channelId, existingEntry.baseVolume);
 
             if (existingEntry.audio.paused) {
               if ((options.fadeMs ?? 0) > 0) {
                 existingEntry.audio.volume = 0;
-                void existingEntry.audio.play().catch(() => undefined);
-                runAudioFadeInternal(
-                  existingEntry.audio,
-                  targetVolume,
-                  options.fadeMs ?? 0,
-                );
+                safePlay(existingEntry.audio, "music.resume", reportError);
+                runAudioFadeInternal(existingEntry.audio, targetVolume, options.fadeMs ?? 0);
                 return;
               }
 
-              syncHtmlAudioVolume(
-                existingEntry.audio,
-                channelId,
-                existingEntry.baseVolume,
-              );
-              void existingEntry.audio.play().catch(() => undefined);
+              syncHtmlAudioVolume(existingEntry.audio, channelId, existingEntry.baseVolume);
+              safePlay(existingEntry.audio, "music.resume", reportError);
               return;
             }
 
-            syncHtmlAudioVolume(
-              existingEntry.audio,
-              channelId,
-              existingEntry.baseVolume,
-            );
+            syncHtmlAudioVolume(existingEntry.audio, channelId, existingEntry.baseVolume);
             return;
           }
 
@@ -991,14 +951,11 @@ export const createSoundTemplate = <
           .play()
           .then(() => {
             if ((options.fadeMs ?? 0) > 0) {
-              runAudioFadeInternal(
-                audio,
-                targetVolume,
-                options.fadeMs ?? 0,
-              );
+              runAudioFadeInternal(audio, targetVolume, options.fadeMs ?? 0);
             }
           })
-          .catch(() => {
+          .catch((error: unknown) => {
+            reportError(error, "music.play");
             cleanup();
           });
       },
@@ -1042,20 +999,17 @@ export const createSoundTemplate = <
           return;
         }
 
-        const targetVolume = resolveEffectiveVolumeScalar(
-          resolvedChannelId,
-          entry.baseVolume,
-        );
+        const targetVolume = resolveEffectiveVolumeScalar(resolvedChannelId, entry.baseVolume);
 
         if (fadeMs > 0) {
           entry.audio.volume = 0;
-          void entry.audio.play().catch(() => undefined);
+          safePlay(entry.audio, "music.resume", reportError);
           runAudioFadeInternal(entry.audio, targetVolume, fadeMs);
           return;
         }
 
         syncHtmlAudioVolume(entry.audio, resolvedChannelId, entry.baseVolume);
-        void entry.audio.play().catch(() => undefined);
+        safePlay(entry.audio, "music.resume", reportError);
       },
       [
         defaultMusicChannelId,
@@ -1082,10 +1036,7 @@ export const createSoundTemplate = <
     );
 
     const updateChannelRuntimeState = useCallback(
-      (
-        channelId: string,
-        updater: (previous: ChannelRuntimeState) => ChannelRuntimeState,
-      ) => {
+      (channelId: string, updater: (previous: ChannelRuntimeState) => ChannelRuntimeState) => {
         setChannelStateById((previous) => {
           const current = previous[channelId];
           if (!current) {
@@ -1153,18 +1104,9 @@ export const createSoundTemplate = <
         }
 
         try {
-          storageClient.setItem(
-            channel.storageKeys.enabled,
-            JSON.stringify(state.enabled),
-          );
-          storageClient.setItem(
-            channel.storageKeys.volume,
-            JSON.stringify(state.volume),
-          );
-          storageClient.setItem(
-            channel.storageKeys.muted,
-            JSON.stringify(state.muted),
-          );
+          storageClient.setItem(channel.storageKeys.enabled, JSON.stringify(state.enabled));
+          storageClient.setItem(channel.storageKeys.volume, JSON.stringify(state.volume));
+          storageClient.setItem(channel.storageKeys.muted, JSON.stringify(state.muted));
         } catch {
           // Ignore storage errors (private mode/quota exceeded).
         }
@@ -1256,9 +1198,7 @@ export const createSoundTemplate = <
       ],
     );
 
-    return (
-      <SoundContext.Provider value={contextValue}>{children}</SoundContext.Provider>
-    );
+    return <SoundContext.Provider value={contextValue}>{children}</SoundContext.Provider>;
   };
 
   return {

@@ -5,11 +5,14 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "lint-staged": "lint-staged",
     "prettier": "prettier . --check",
     "prettier:write": "prettier . --write",
     "test": "vitest run"
+  },
+  "engines": {
+    "node": "^22.13.0"
   },
   "main": "./src/index.ts",
   "module": "./src/index.ts",

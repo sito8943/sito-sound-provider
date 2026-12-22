@@ -9,6 +9,12 @@ Plantilla de audio para React con soporte de:
 - Persistencia por canal (`enabled`, `volume`, `muted`) con keys autogeneradas u override
 - Introspección reactiva para UI (`channels`, `getChannels`)
 
+## Requisitos
+
+- Node `^22.13` (ver `.nvmrc`, versión de referencia 22.18.0).
+- npm (se usa `package-lock.json`; instala con `npm ci`).
+- React `>=18` como peer dependency.
+
 ## Scripts
 
 - `npm run lint`: Ejecuta ESLint.
@@ -54,16 +60,12 @@ const eventMap: SoundEventMap<GameSoundEvent> = {
   letter_put: {
     type: "tone",
     channelId: "sfx",
-    tones: [
-      { frequency: 720, durationMs: 28, gain: 0.03, waveform: "triangle" },
-    ],
+    tones: [{ frequency: 720, durationMs: 28, gain: 0.03, waveform: "triangle" }],
   },
   letter_delete: {
     type: "tone",
     channelId: "sfx",
-    tones: [
-      { frequency: 260, durationMs: 36, gain: 0.03, waveform: "square" },
-    ],
+    tones: [{ frequency: 260, durationMs: 36, gain: 0.03, waveform: "square" }],
   },
   round_win: {
     type: "audio",
@@ -88,8 +90,7 @@ const musicMap: MusicTrackMap<GameMusicTrack> = {
   },
 };
 
-const { SoundTemplateProvider, useSound } =
-  createSoundTemplate<GameSoundEvent, GameMusicTrack>();
+const { SoundTemplateProvider, useSound } = createSoundTemplate<GameSoundEvent, GameMusicTrack>();
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
@@ -111,13 +112,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 }
 
 function VolumeDialog() {
-  const {
-    channels,
-    setChannelMuted,
-    setChannelVolume,
-    playMusic,
-    stopMusic,
-  } = useSound();
+  const { channels, setChannelMuted, setChannelVolume, playMusic, stopMusic } = useSound();
 
   return (
     <div>
@@ -132,16 +127,12 @@ function VolumeDialog() {
             min={0}
             max={100}
             value={channel.volume}
-            onChange={(event) =>
-              setChannelVolume(channel.id, Number(event.target.value))
-            }
+            onChange={(event) => setChannelVolume(channel.id, Number(event.target.value))}
           />
         </div>
       ))}
 
-      <button onClick={() => playMusic("menu", { fadeMs: 400 })}>
-        Play Menu Music
-      </button>
+      <button onClick={() => playMusic("menu", { fadeMs: 400 })}>Play Menu Music</button>
       <button onClick={() => stopMusic("music", 300)}>Stop Music</button>
     </div>
   );
@@ -154,4 +145,12 @@ function VolumeDialog() {
 - Las keys de storage se autogeneran con `storageKeyPrefix`.
 - Puedes sobreescribir keys por canal con `channel.storageKeys`.
 - `soundEnabled`, `volume` y `muted` siguen disponibles como alias del canal `master`.
-- TODO pendiente: registro dinámico de canales en runtime sin remount.
+- Pendiente: registro dinámico de canales en runtime sin remount.
+- `onError?: (error, context) => void` (opcional): recibe los errores de audio inesperados (decodificación, red, etc.) con un `context` como `"music.play"`, `"clip.play"` o `"audioContext.resume"`. Los rechazos por autoplay (`NotAllowedError`) y los `play()` interrumpidos por `pause()` (`AbortError`) no se reportan. Por defecto no hace nada.
+
+```tsx
+<SoundTemplateProvider
+  // ...
+  onError={(error, context) => console.warn(`[audio] ${context}`, error)}
+>
+```

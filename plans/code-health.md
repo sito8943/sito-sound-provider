@@ -2,7 +2,7 @@
 
 Date: 2026-12-21
 
-Status: **planned**
+Status: **PR1-PR3 done 2026-12-22** (local, not pushed). PR4 (split `createSoundTemplate.tsx`) deferred. The TODO at `:474` was reworded to a dated note and `no-warning-comments` added to eslint. npm release not done: `onError` reaches consumers only after the next publish. `main`/`types` still point at `./src/index.ts` (works for Vite consumers); left as is, flagged. Also added: a prettier-format commit, because `npm run prettier` failed on `main` and the new CI runs it.
 
 Summary: Small published library (v0.2.0, 6 src files, 0 jscpd clones, 1 TODO, no flag-param functions). Lint and lint-staged are strict, but there is no CI, no Node/engines pin, no agent docs, and many audio `.catch(() => undefined)` calls swallow errors by design. One 1268-line file (`createSoundTemplate.tsx`) holds almost everything.
 
@@ -17,16 +17,16 @@ Summary: Small published library (v0.2.0, 6 src files, 0 jscpd clones, 1 TODO, n
 
 ## Checklist
 
-| #   | Check                      | Status       | Evidence                                                                                                                         | Fix                                                                 |
-| --- | -------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 1   | TODO/FIXME without ticket  | Partial      | 1 found: `createSoundTemplate.tsx:474` (2026-05-06, `git blame`)                                                                 | Turn into an issue/roadmap item; reference it                       |
-| 2   | Wrong abstraction (flags)  | OK           | No function with 2+ boolean params; no `true, false` call sites. Options passed as objects (`options.fadeMs`)                    | None                                                                |
-| 3   | Duplicated helpers         | OK           | jscpd `--min-lines 10` on `src`: 0 clones; repeated `play().catch` + fade pattern is under 10 lines. This is the shared audio lib | Extract `safePlay(audio)` helper when touching these lines          |
-| 4   | Silent fake success        | Partial      | 8 `.catch(() => undefined)` (`:704-1058`); `useLocalStorage.ts:37` returns fallback, `:50` ignores write errors (commented); `createSoundTemplate.tsx:122,1168` | Optional `onError(error, context)` prop; `console.warn` in dev      |
-| 5   | Lint guard                 | Partial      | `eslint.config.mjs`: `js.recommended` (includes `no-empty`) + typescript-eslint recommended; lint-staged uses `--max-warnings=0`, but `lint` script has none; no TODO rule | `eslint . --max-warnings 0`; add `no-warning-comments` or ticket rule |
-| 6   | One-command setup          | Partial      | `package-lock.json` yes; no `.nvmrc`/`engines`/`packageManager`; README has scripts only                                         | Add `engines`, `.nvmrc`, Requirements section                       |
-| 7   | CI                         | Missing      | No `.github/`                                                                                                                    | Workflow: `npm ci`, lint, prettier, test, build                     |
-| 8   | Agent docs                 | Missing      | No `CLAUDE.md`/`AGENTS.md`                                                                                                       | Add ~15 lines: commands, `src` map, "no new helper without search"  |
+| #   | Check                     | Status  | Evidence                                                                                                                                                                   | Fix                                                                   |
+| --- | ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 1   | TODO/FIXME without ticket | Partial | 1 found: `createSoundTemplate.tsx:474` (2026-05-06, `git blame`)                                                                                                           | Turn into an issue/roadmap item; reference it                         |
+| 2   | Wrong abstraction (flags) | OK      | No function with 2+ boolean params; no `true, false` call sites. Options passed as objects (`options.fadeMs`)                                                              | None                                                                  |
+| 3   | Duplicated helpers        | OK      | jscpd `--min-lines 10` on `src`: 0 clones; repeated `play().catch` + fade pattern is under 10 lines. This is the shared audio lib                                          | Extract `safePlay(audio)` helper when touching these lines            |
+| 4   | Silent fake success       | Partial | 8 `.catch(() => undefined)` (`:704-1058`); `useLocalStorage.ts:37` returns fallback, `:50` ignores write errors (commented); `createSoundTemplate.tsx:122,1168`            | Optional `onError(error, context)` prop; `console.warn` in dev        |
+| 5   | Lint guard                | Partial | `eslint.config.mjs`: `js.recommended` (includes `no-empty`) + typescript-eslint recommended; lint-staged uses `--max-warnings=0`, but `lint` script has none; no TODO rule | `eslint . --max-warnings 0`; add `no-warning-comments` or ticket rule |
+| 6   | One-command setup         | Partial | `package-lock.json` yes; no `.nvmrc`/`engines`/`packageManager`; README has scripts only                                                                                   | Add `engines`, `.nvmrc`, Requirements section                         |
+| 7   | CI                        | Missing | No `.github/`                                                                                                                                                              | Workflow: `npm ci`, lint, prettier, test, build                       |
+| 8   | Agent docs                | Missing | No `CLAUDE.md`/`AGENTS.md`                                                                                                                                                 | Add ~15 lines: commands, `src` map, "no new helper without search"    |
 
 ## Steps
 

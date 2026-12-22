@@ -11,6 +11,11 @@ export default defineConfig(
   tseslint.configs.recommended,
   eslintConfigPrettier,
   {
+    rules: {
+      "no-warning-comments": ["error", { terms: ["todo", "fixme"], location: "start" }],
+    },
+  },
+  {
     files: ["**/*.{ts,tsx}"],
     rules: {
       "no-undef": "off",
