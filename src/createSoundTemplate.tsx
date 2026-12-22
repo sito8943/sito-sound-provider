@@ -33,7 +33,7 @@ import type {
   StorageAdapter,
   ToneDefinition,
 } from "./types";
-import { toWindowWithWebkitAudio } from "./utils";
+import { reportAudioError, safeAudioCall, safePlay, toWindowWithWebkitAudio } from "./utils";
 
 type ChannelRuntimeState = {
   enabled: boolean;
@@ -445,7 +445,14 @@ export const createSoundTemplate = <
     defaultEnabled = DEFAULT_SOUND_ENABLED,
     defaultVolume = DEFAULT_SOUND_VOLUME,
     defaultMuted = DEFAULT_SOUND_MUTED,
+    onError,
   }: SoundTemplateProviderProps<TEvent, TMusicTrack>) => {
+    const onErrorRef = useRef(onError);
+    onErrorRef.current = onError;
+    const reportError = useCallback(
+      (error: unknown, context: string) => reportAudioError(error, context, onErrorRef.current),
+      [],
+    );
     const storageRef = useRef<StorageAdapter | null>(resolveStorage(storage));
     const configRef = useRef<{
       channels: ResolvedChannel[];
@@ -675,7 +682,7 @@ export const createSoundTemplate = <
         return;
       }
 
-      void context.resume().catch(() => undefined);
+      safeAudioCall(context.resume(), "audioContext.resume", reportError);
     }, [getAudioContext]);
 
     useEffect(() => {
@@ -716,7 +723,7 @@ export const createSoundTemplate = <
           return;
         }
 
-        void context.close().catch(() => undefined);
+        safeAudioCall(context.close(), "audioContext.close", reportError);
         audioContextRef.current = null;
       };
     }, [clearAllTimeouts, clearMusicPlayback, forgetClipAudio]);
@@ -734,7 +741,7 @@ export const createSoundTemplate = <
         }
 
         if (context.state === "suspended") {
-          void context.resume().catch(() => undefined);
+          safeAudioCall(context.resume(), "audioContext.resume", reportError);
         }
 
         const volumeScalar = resolveEffectiveVolumeScalar(channelId, 1);
@@ -815,7 +822,10 @@ export const createSoundTemplate = <
 
           audio.onended = cleanup;
           audio.onerror = cleanup;
-          void audio.play().catch(cleanup);
+          void audio.play().catch((error: unknown) => {
+            reportError(error, "clip.play");
+            cleanup();
+          });
         };
 
         if (baseDelayMs <= 0) {
@@ -886,13 +896,13 @@ export const createSoundTemplate = <
             if (existingEntry.audio.paused) {
               if ((options.fadeMs ?? 0) > 0) {
                 existingEntry.audio.volume = 0;
-                void existingEntry.audio.play().catch(() => undefined);
+                safePlay(existingEntry.audio, "music.resume", reportError);
                 runAudioFadeInternal(existingEntry.audio, targetVolume, options.fadeMs ?? 0);
                 return;
               }
 
               syncHtmlAudioVolume(existingEntry.audio, channelId, existingEntry.baseVolume);
-              void existingEntry.audio.play().catch(() => undefined);
+              safePlay(existingEntry.audio, "music.resume", reportError);
               return;
             }
 
@@ -944,7 +954,8 @@ export const createSoundTemplate = <
               runAudioFadeInternal(audio, targetVolume, options.fadeMs ?? 0);
             }
           })
-          .catch(() => {
+          .catch((error: unknown) => {
+            reportError(error, "music.play");
             cleanup();
           });
       },
@@ -992,13 +1003,13 @@ export const createSoundTemplate = <
 
         if (fadeMs > 0) {
           entry.audio.volume = 0;
-          void entry.audio.play().catch(() => undefined);
+          safePlay(entry.audio, "music.resume", reportError);
           runAudioFadeInternal(entry.audio, targetVolume, fadeMs);
           return;
         }
 
         syncHtmlAudioVolume(entry.audio, resolvedChannelId, entry.baseVolume);
-        void entry.audio.play().catch(() => undefined);
+        safePlay(entry.audio, "music.resume", reportError);
       },
       [
         defaultMusicChannelId,

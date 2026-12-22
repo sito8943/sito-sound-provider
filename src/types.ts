@@ -131,4 +131,10 @@ export type SoundTemplateProviderProps<
   defaultEnabled?: boolean;
   defaultVolume?: number;
   defaultMuted?: boolean;
+  /**
+   * Called with unexpected audio errors (decode/network/etc.). Autoplay
+   * rejections (`NotAllowedError`) and interrupted plays (`AbortError`) are
+   * not reported. Defaults to no-op.
+   */
+  onError?: (error: unknown, context: string) => void;
 };
