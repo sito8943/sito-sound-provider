@@ -9,6 +9,12 @@ Plantilla de audio para React con soporte de:
 - Persistencia por canal (`enabled`, `volume`, `muted`) con keys autogeneradas u override
 - Introspección reactiva para UI (`channels`, `getChannels`)
 
+## Requisitos
+
+- Node `^22.13` (ver `.nvmrc`, versión de referencia 22.18.0).
+- npm (se usa `package-lock.json`; instala con `npm ci`).
+- React `>=18` como peer dependency.
+
 ## Scripts
 
 - `npm run lint`: Ejecuta ESLint.
