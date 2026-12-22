@@ -462,7 +462,7 @@ export const createSoundTemplate = <
     } | null>(null);
 
     if (!configRef.current) {
-      // TODO: support runtime channel registration/removal without remounting.
+      // Pending since 2026-05-06: support runtime channel registration/removal without remounting.
       configRef.current = resolveChannels({
         channels,
         includeDefaultChannels,

@@ -145,7 +145,7 @@ function VolumeDialog() {
 - Las keys de storage se autogeneran con `storageKeyPrefix`.
 - Puedes sobreescribir keys por canal con `channel.storageKeys`.
 - `soundEnabled`, `volume` y `muted` siguen disponibles como alias del canal `master`.
-- TODO pendiente: registro dinámico de canales en runtime sin remount.
+- Pendiente: registro dinámico de canales en runtime sin remount.
 - `onError?: (error, context) => void` (opcional): recibe los errores de audio inesperados (decodificación, red, etc.) con un `context` como `"music.play"`, `"clip.play"` o `"audioContext.resume"`. Los rechazos por autoplay (`NotAllowedError`) y los `play()` interrumpidos por `pause()` (`AbortError`) no se reportan. Por defecto no hace nada.
 
 ```tsx
