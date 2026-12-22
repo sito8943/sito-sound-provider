@@ -47,10 +47,7 @@ export type MusicTrackDefinition = {
   preload?: "none" | "metadata" | "auto";
 };
 
-export type MusicTrackMap<TMusicTrack extends string> = Record<
-  TMusicTrack,
-  MusicTrackDefinition
->;
+export type MusicTrackMap<TMusicTrack extends string> = Record<TMusicTrack, MusicTrackDefinition>;
 
 export type AudioChannelKind = "master" | "music" | "sfx" | "custom";
 
@@ -87,10 +84,7 @@ export type SoundStorageKeys = {
 
 export type StorageAdapter = Pick<Storage, "getItem" | "setItem">;
 
-export type SoundContextType<
-  TEvent extends string,
-  TMusicTrack extends string = never,
-> = {
+export type SoundContextType<TEvent extends string, TMusicTrack extends string = never> = {
   // Legacy master aliases for backward compatibility.
   soundEnabled: boolean;
   setSoundEnabled: (enabled: boolean) => void;

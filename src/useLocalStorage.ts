@@ -14,11 +14,7 @@ const resolveStorage = (storage?: StorageAdapter): StorageAdapter | null => {
   return window.localStorage;
 };
 
-function useLocalStorage<T>(
-  key: string,
-  initialValue: T | (() => T),
-  storage?: StorageAdapter,
-) {
+function useLocalStorage<T>(key: string, initialValue: T | (() => T), storage?: StorageAdapter) {
   const [value, setValue] = useState<T>(() => {
     const fallback = getInitialValue(initialValue);
     const storageClient = resolveStorage(storage);
