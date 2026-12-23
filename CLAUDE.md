@@ -6,7 +6,7 @@ Published npm library (React audio provider factory: channels, tones, clips, mus
 ## Commands
 
 - Lint: `npm run lint` (`--max-warnings 0`); format check: `npm run prettier` (fix: `npm run prettier:write`)
-- Test: `npm test` (vitest); build: `npm run build` (`tsc` to `dist/`)
+- Test: `npm test` (vitest); build: `npm run build` (`tsc` to `dist/`, the only code published; `prepack` runs it)
 - Node ^22.13 (`.nvmrc`), npm with `package-lock.json`
 
 ## Structure
@@ -19,6 +19,7 @@ Published npm library (React audio provider factory: channels, tones, clips, mus
 
 ## Hard rules (always)
 
+- Relative imports end in `.js` (`./utils.js`): `tsc` keeps them as written and Node needs the extension.
 - Keep the public API backward compatible: consumers are wordle-clone and terminal-void. Additive changes only; anything breaking needs a major/minor bump discussion first.
 - Before writing a helper, search `src/utils.ts` and existing code; reuse or extend.
 - Audio errors go through `reportAudioError`/`onError`, never a bare `.catch(() => undefined)`.

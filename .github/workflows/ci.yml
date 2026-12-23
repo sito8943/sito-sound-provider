@@ -41,3 +41,7 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Loads the build by package name, the way an app does
+      - name: Load the built package
+        run: node --input-type=module -e 'import { createSoundTemplate } from "sito-sound-provider"; createSoundTemplate();'

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { StorageAdapter } from "./types";
-import { getInitialValue } from "./utils";
+import type { StorageAdapter } from "./types.js";
+import { getInitialValue } from "./utils.js";
 
 const resolveStorage = (storage?: StorageAdapter): StorageAdapter | null => {
   if (storage) {

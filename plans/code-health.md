@@ -2,7 +2,7 @@
 
 Date: 2026-12-21
 
-Status: **PR1-PR3 done 2026-12-22** (local, not pushed). PR4 (split `createSoundTemplate.tsx`) deferred. The TODO at `:474` was reworded to a dated note and `no-warning-comments` added to eslint. npm release not done: `onError` reaches consumers only after the next publish. `main`/`types` still point at `./src/index.ts` (works for Vite consumers); left as is, flagged. Also added: a prettier-format commit, because `npm run prettier` failed on `main` and the new CI runs it.
+Status: **PR1-PR3 done 2026-12-22** (local, not pushed). PR4 (split `createSoundTemplate.tsx`) deferred. The TODO at `:474` was reworded to a dated note and `no-warning-comments` added to eslint. npm release not done: `onError` reaches consumers only after the next publish. `main`/`types` pointed at `./src/index.ts`; since 0.4.0 the package ships `dist/`. Also added: a prettier-format commit, because `npm run prettier` failed on `main` and the new CI runs it.
 
 Summary: Small published library (v0.2.0, 6 src files, 0 jscpd clones, 1 TODO, no flag-param functions). Lint and lint-staged are strict, but there is no CI, no Node/engines pin, no agent docs, and many audio `.catch(() => undefined)` calls swallow errors by design. One 1268-line file (`createSoundTemplate.tsx`) holds almost everything.
 

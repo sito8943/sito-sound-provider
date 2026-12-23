@@ -5,7 +5,7 @@ import {
   reportAudioError,
   safeAudioCall,
   safePlay,
-} from "./utils";
+} from "./utils.js";
 
 describe("getInitialValue", () => {
   it("returns the literal value when provided", () => {
