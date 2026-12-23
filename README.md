@@ -20,7 +20,7 @@ Plantilla de audio para React con soporte de:
 - `npm run lint`: Ejecuta ESLint.
 - `npm run prettier`: Verifica formato con Prettier.
 - `npm run prettier:write`: Aplica formato con Prettier.
-- `npm run build`: Compila TypeScript a `dist/`.
+- `npm run build`: Compila TypeScript a `dist/`, que es lo que se publica (`npm pack` y `npm publish` lo ejecutan solos).
 - `npm run test`: Ejecuta tests con Vitest.
 - `npm run lint-staged`: Ejecuta tareas de `lint-staged`.
 

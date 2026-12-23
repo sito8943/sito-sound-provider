@@ -19,7 +19,7 @@ import {
   MIN_GAIN,
   MUSIC_CHANNEL_ID,
   SFX_CHANNEL_ID,
-} from "./constants";
+} from "./constants.js";
 import type {
   AudioChannelDefinition,
   AudioChannelKind,
@@ -32,8 +32,8 @@ import type {
   SoundTemplateProviderProps,
   StorageAdapter,
   ToneDefinition,
-} from "./types";
-import { reportAudioError, safeAudioCall, safePlay, toWindowWithWebkitAudio } from "./utils";
+} from "./types.js";
+import { reportAudioError, safeAudioCall, safePlay, toWindowWithWebkitAudio } from "./utils.js";
 
 type ChannelRuntimeState = {
   enabled: boolean;
@@ -1149,6 +1149,11 @@ export const createSoundTemplate = <
     const masterChannelState =
       channelStateById[masterChannelId] ??
       resolveInitialChannelState(resolvedChannels, null)[masterChannelId];
+
+    // `resolveChannels` always adds the master channel, so this only fires if that is broken.
+    if (!masterChannelState) {
+      throw new Error(`sito-sound-provider: missing master channel "${masterChannelId}"`);
+    }
 
     const contextValue = useMemo<SoundContextType<TEvent, TMusicTrack>>(
       () => ({

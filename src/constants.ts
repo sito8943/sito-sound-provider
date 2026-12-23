@@ -1,4 +1,4 @@
-import type { AudioChannelDefinition } from "./types";
+import type { AudioChannelDefinition } from "./types.js";
 
 export const MIN_GAIN = 0.0001;
 export const DEFAULT_ATTACK_MS = 4;

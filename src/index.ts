@@ -7,9 +7,9 @@ export {
   MASTER_CHANNEL_ID,
   MUSIC_CHANNEL_ID,
   SFX_CHANNEL_ID,
-} from "./constants";
-export { createSoundTemplate } from "./createSoundTemplate";
-export { useLocalStorage } from "./useLocalStorage";
+} from "./constants.js";
+export { createSoundTemplate } from "./createSoundTemplate.js";
+export { useLocalStorage } from "./useLocalStorage.js";
 export type {
   AudioChannelDefinition,
   AudioChannelKind,
@@ -27,4 +27,4 @@ export type {
   StorageAdapter,
   ToneDefinition,
   ToneSoundDefinition,
-} from "./types";
+} from "./types.js";
